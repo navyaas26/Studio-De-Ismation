@@ -1,4 +1,4 @@
-import { createSignal, For, Show } from "solid-js";
+import { createSignal, For } from "solid-js";
 import { links, path } from "./navigation";
 
 export function Logo(props: { mark?: boolean; class?: string }) {
@@ -10,7 +10,8 @@ export function Logo(props: { mark?: boolean; class?: string }) {
 export function SectionLinks(props: { onNavigate?: () => void }) {
   const active = (href: string) => path() === href || path().startsWith(href + "/");
   return <For each={links}>{link =>
-    <a data-route href={link.href} class="drawn-link" aria-current={active(link.href) ? "page" : undefined}
+    <a data-route href={link.href} class="drawn-link" style={{ "--nav-transition-name": `nav-${link.href.slice(1)}` }}
+      aria-current={active(link.href) ? "page" : undefined}
       onClick={props.onNavigate}>{link.label}</a>
   }</For>;
 }
@@ -20,14 +21,14 @@ export function SiteNav() {
   const label = () => links.find(link => path() === link.href || path().startsWith(link.href + "/"))?.label || "Home";
   return <nav class={["site-nav paper", { "home-nav": path() === "/" }]} aria-label="Site menu"
     onKeyDown={event => { if (event.key === "Escape") setExpanded(false); }}>
-    <Show when={expanded()}>
-      <div class="mobile-menu paper" id="mobile-menu"><SectionLinks onNavigate={() => setExpanded(false)} /></div>
-    </Show>
+    <div class={["mobile-menu paper", { "mobile-menu-open": expanded() }]} id="mobile-menu" inert={!expanded()}>
+      <SectionLinks onNavigate={() => setExpanded(false)} />
+    </div>
     <a data-route href="/" class="nav-logo" aria-label="Home" onClick={() => setExpanded(false)}><Logo mark /></a>
     <div class="desktop-links"><SectionLinks /></div>
     <span class="nav-label">{label()}</span>
     <button class="menu-toggle" type="button" aria-label={expanded() ? "Close menu" : "Open menu"}
-      aria-controls={expanded() ? "mobile-menu" : undefined} aria-expanded={expanded() ? "true" : "false"}
+      aria-controls="mobile-menu" aria-expanded={expanded() ? "true" : "false"}
       onClick={() => setExpanded(!expanded())}>
       <span aria-hidden="true">{expanded() ? "×" : "☰"}</span>
     </button>

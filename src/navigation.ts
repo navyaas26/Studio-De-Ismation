@@ -1,4 +1,4 @@
-import { createSignal } from "solid-js";
+import { createSignal, flush } from "solid-js";
 
 export const links = [
   { label: "Projects", href: "/projects" },
@@ -7,46 +7,37 @@ export const links = [
   { label: "Contact", href: "/contact" }
 ];
 
-export const [path, setPath] = createSignal(location.pathname.replace(/\/$/, "") || "/");
-export const [loading, setLoading] = createSignal(true);
-let transition: ReturnType<typeof setTimeout>;
-
-export function finishLoading(duration = 420, after?: () => void) {
-  clearTimeout(transition);
-  transition = setTimeout(() => {
-    setLoading(false);
-    after?.();
-  }, duration);
-}
-
-function menuPositions(selector: string) {
-  return new Map([...document.querySelectorAll<HTMLAnchorElement>(selector)].map(link => [
-    link.href, link.getBoundingClientRect()
-  ]));
-}
+const locationPath = () => location.pathname.replace(/\/$/, "") || "/";
+export const [path, setPath] = createSignal(locationPath());
+let pageTransition: ViewTransition | undefined;
 
 function setLocation() {
-  const next = location.pathname.replace(/\/$/, "") || "/";
-  const previous = path();
-  if (next === previous) return;
-  const animateMenu = (previous === "/" || next === "/") &&
-    matchMedia("(min-width: 701px) and (prefers-reduced-motion: no-preference)").matches;
-  const from = animateMenu ? menuPositions(previous === "/" ? ".home-menu > a" : ".desktop-links > a") : null;
-  setLoading(true);
-  setPath(next);
-  window.scrollTo(0, 0);
-  finishLoading(400, () => {
-    if (!from?.size) return;
-    const destination = next === "/" ? ".home-menu > a" : ".desktop-links > a";
-    for (const link of document.querySelectorAll<HTMLAnchorElement>(destination)) {
-      const old = from.get(link.href);
-      if (!old) continue;
-      const current = link.getBoundingClientRect();
-      link.animate([
-        { transform: `translate(${old.left - current.left}px, ${old.top - current.top}px)` },
-        { transform: "none" }
-      ], { duration: 420, easing: "cubic-bezier(.25,.75,.25,1)" });
-    }
+  const next = locationPath();
+  pageTransition?.skipTransition();
+  if (next === path()) return;
+
+  const updatePage = () => {
+    if (next !== locationPath() || next === path()) return;
+    setPath(next);
+    flush();
+    window.scrollTo(0, 0);
+  };
+
+  if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    updatePage();
+    return;
+  }
+
+  const root = document.documentElement;
+  root.classList.toggle("move-home-menu", path() === "/" || next === "/");
+  const transition = document.startViewTransition(updatePage);
+  pageTransition = transition;
+  // Rapid clicks can skip a snapshot before it is ready. The route still updates.
+  void transition.ready.catch(() => {});
+  void transition.finished.finally(() => {
+    if (pageTransition !== transition) return;
+    root.classList.remove("move-home-menu");
+    pageTransition = undefined;
   });
 }
 

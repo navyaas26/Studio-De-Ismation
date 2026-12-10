@@ -1,11 +1,12 @@
 import { render } from "@solidjs/web";
 import { createSignal, onSettled, Show, Switch, Match } from "solid-js";
-import { Logo, SiteNav } from "./brand";
+import { SiteNav } from "./brand";
+import { Opening } from "./opening";
 import { About, Contact, Home, Projects, ProjectDetail, Services } from "./portfolio";
 import { Admin } from "./cms/admin";
 import { type Content, request } from "./cms/api";
 import { seed } from "./cms/content.mjs";
-import { finishLoading, loading, path } from "./navigation";
+import { path } from "./navigation";
 import "./style.css";
 
 function Missing() {
@@ -15,14 +16,16 @@ function Missing() {
 function App() {
   const [content, setContent] = createSignal<Content>(seed);
   const [loadError, setLoadError] = createSignal(false);
+  const [contentReady, setContentReady] = createSignal(false);
+  const [opening, setOpening] = createSignal(true);
   onSettled(() => {
-    request<Content>("/api/content").then(setContent).catch(() => setLoadError(true)).finally(() => finishLoading(2000));
+    request<Content>("/api/content").then(setContent).catch(() => setLoadError(true)).finally(() => setContentReady(true));
   });
   const project = () => path().startsWith("/projects/")
     ? content().projects.find(item => item.slug === path().slice("/projects/".length)) : undefined;
   return <>
-    <a class="skip" href="#main">Skip to content</a>
-    <div class="site-content" inert={loading()}>
+    <div class="site-content" inert={opening()}>
+      <a class="skip" href="#main">Skip to content</a>
       <Show when={loadError()}><p class="offline-notice" role="status">Showing sample content. Start the local CMS server to load saved edits.</p></Show>
       <Switch fallback={<Missing />}>
         <Match when={path() === "/"}><Home page={content().pages.home} contact={content().pages.contact} /></Match>
@@ -35,7 +38,9 @@ function App() {
       </Switch>
       <Show when={path() !== "/admin"}><SiteNav /></Show>
     </div>
-    <Show when={loading()}><div class="loading paper" role="status" aria-label="Loading"><Logo mark /></div></Show>
+    <Show when={opening()}>
+      <Opening ready={contentReady()} onComplete={() => setOpening(false)} />
+    </Show>
   </>;
 }
 

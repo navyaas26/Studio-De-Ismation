@@ -25,19 +25,31 @@ function Panel(props: { title: string; children: JSX.Element }) {
 
 function PageEditor(props: { keyName: PageKey; value: Pages[PageKey]; save: (page: Record<string, string>) => Promise<void> }) {
   const [form, setForm] = createSignal<Record<string, string>>({ ...props.value });
+  const [uploads, setUploads] = createSignal(0);
   const [saving, setSaving] = createSignal(false);
+  const update = (field: string, value: string) => setForm(previous => ({ ...previous, [field]: value }));
   return <Panel title={titleCase(props.keyName)}>
     <form class="editor-form" onSubmit={async event => {
       event.preventDefault();
+      if (saving() || uploads() > 0) return;
       setSaving(true);
       try { await props.save(form()); } finally { setSaving(false); }
     }}>
-      <For each={pageFields[props.keyName]}>{([field, label, multiline]) =>
-        <TextField label={String(label)} value={form()[String(field)] || ""} multiline={Boolean(multiline)}
-          type={String(field).endsWith("Url") ? "url" : String(field).endsWith("Email") || field === "email" ? "email" : "text"}
-          update={value => setForm(previous => ({ ...previous, [String(field)]: value }))} />
-      }</For>
-      <div><Button type="submit" disabled={saving()}>{saving() ? "Saving…" : "Save page"}</Button></div>
+      <For each={pageFields[props.keyName]}>{([key, label, format]) => {
+        const field = String(key);
+        const value = () => form()[field] || "";
+        return format === "image" ? <div class="admin-media">
+          <Show when={value()}>
+            <img class="cover-preview" src={value()} alt={form()[`${field}Alt`] || ""} />
+            <div><Button type="button" variant="outline" onClick={() => update(field, "")}>Remove {String(label).toLowerCase()}</Button></div>
+          </Show>
+          <UploadField label={String(label)} onBusy={busy => setUploads(count => count + (busy ? 1 : -1))}
+            uploaded={paths => update(field, paths[0])} />
+        </div> : <TextField label={String(label)} value={value()} multiline={format === true}
+          type={field.endsWith("Url") ? "url" : field.endsWith("Email") || field === "email" ? "email" : "text"}
+          update={text => update(field, text)} />;
+      }}</For>
+      <div><Button type="submit" disabled={saving() || uploads() > 0}>{saving() ? "Saving…" : "Save page"}</Button></div>
     </form>
   </Panel>;
 }

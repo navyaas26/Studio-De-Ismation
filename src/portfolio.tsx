@@ -1,4 +1,4 @@
-import { createSignal, For, Show } from "solid-js";
+import { createMemo, createSignal, For, Show } from "solid-js";
 import { disciplines, sectors, seed, projectSchema } from "./cms/content.mjs";
 import { Logo, SectionLinks } from "./brand";
 import { Flipbook } from "./flipbook";
@@ -57,11 +57,12 @@ export function Projects(props: { projects: Project[] }) {
   };
   const count = () => props.projects.filter(matches).length;
   const columnFor = (index: number) => index === 6 ? 1 : index === 7 ? 0 : index % 2;
-  const current = () => props.projects.find(project => project.slug === selected() && matches(project)) ||
-    props.projects.find(matches);
+  const current = createMemo(() => props.projects.find(project => project.slug === selected() && matches(project)) ||
+    props.projects.find(matches));
   const pick = (value?: Filter) => {
+    const previewed = current()?.slug;
     setFilter(value);
-    setSelected(undefined);
+    setSelected(previewed);
     setOpen(false);
   };
   return <main id="main" class="projects">
@@ -92,7 +93,9 @@ export function Projects(props: { projects: Project[] }) {
       <Show when={filter()}><button class="active-filter" type="button" onClick={() => pick()} aria-label="Clear project filter">
         {filter()?.discipline}{filter()?.sector ? ` / ${filter()?.sector}` : ""} ×
       </button></Show>
-      <div class="desktop-preview"><Show when={current()}>{project => <ProjectInfo project={project()} />}</Show></div>
+      <div class="desktop-preview">
+        <Show when={current()} keyed>{project => <ProjectInfo project={project} />}</Show>
+      </div>
     </aside>
     <div class="project-gallery" aria-label="Projects">
       <Show when={count() === 0}><p class="empty-projects" role="status">No projects in this selection.</p></Show>
@@ -102,11 +105,11 @@ export function Projects(props: { projects: Project[] }) {
             const slot = () => props.projects.indexOf(project);
             return <article class={["project-card", { filtered: !matches(project) }]}
               style={{ order: slot() }} data-slot={slot() + 1}
+              data-previewed={current()?.slug === project.slug ? "" : undefined}
               aria-hidden={matches(project) ? undefined : "true"}>
               <a data-route href={`/projects/${project.slug}`} tabindex={matches(project) ? 0 : -1}
                 onPointerEnter={event => { if (event.pointerType === "mouse") setSelected(project.slug); }}
-                onPointerLeave={() => setSelected(undefined)} onFocus={() => setSelected(project.slug)}
-                onBlur={() => setSelected(undefined)}>
+                onFocus={() => setSelected(project.slug)}>
                 <img src={project.cover} alt={project.coverAlt} loading={slot() > 1 ? "lazy" : "eager"} />
                 <span class="project-caption">{project.name}</span>
               </a>
@@ -150,6 +153,20 @@ export function About(props: { page: Pages["about"] }) {
     <EditorialHeader title={props.page.title} intro={props.page.intro} />
     <EditorialRow label={props.page.whoTitle}><p>{props.page.who}</p></EditorialRow>
     <EditorialRow label={props.page.whyTitle}><p>{props.page.why}</p></EditorialRow>
+    <Show when={props.page.teamTitle}>
+      <EditorialRow label={props.page.teamTitle}>
+        <div class="founder-profile">
+          <div class="founder-portrait">
+            <Show when={props.page.founderPortrait}>
+              <img src={props.page.founderPortrait} alt={props.page.founderPortraitAlt} loading="lazy" />
+            </Show>
+          </div>
+          <Show when={props.page.founderName}><h3>{props.page.founderName}</h3></Show>
+          <Show when={props.page.founderRole}><p class="founder-role">{props.page.founderRole}</p></Show>
+          <Show when={props.page.founderBio}><p>{props.page.founderBio}</p></Show>
+        </div>
+      </EditorialRow>
+    </Show>
   </main>;
 }
 
@@ -158,15 +175,36 @@ export function Services(props: { page: Pages["services"] }) {
     [props.page.architectureTitle, props.page.architecture, props.page.architectureList],
     [props.page.interiorsTitle, props.page.interiors, props.page.interiorsList]
   ];
+  const steps = () => [
+    [props.page.processFirstTitle, props.page.processFirst],
+    [props.page.processSecondTitle, props.page.processSecond]
+  ];
   return <main id="main" class="editorial">
     <EditorialHeader title={props.page.title} intro={props.page.intro} />
-    <EditorialRow label={props.page.label}>
-      <For each={groups()}>{([title, copy, list]) =>
-        <section class="service-group"><h3>{title}</h3><p>{copy}</p>
-          <ul><For each={list.split("\n").map(line => line.trim()).filter(Boolean)}>{service => <li>{service}</li>}</For></ul>
-        </section>
-      }</For>
-    </EditorialRow>
+    <div class="service-sections">
+      <EditorialRow label={props.page.label}>
+        <For each={groups()}>{([title, copy, list]) =>
+          <section class="service-group"><h3>{title}</h3><p>{copy}</p>
+            <ul><For each={list.split("\n").map(line => line.trim()).filter(Boolean)}>{service => <li>{service}</li>}</For></ul>
+          </section>
+        }</For>
+      </EditorialRow>
+      <Show when={props.page.processTitle}>
+        <EditorialRow label={props.page.processTitle}>
+          <ol class="process-list" role="list">
+            <For each={steps()}>{([title, description], index) =>
+              <li class="process-step">
+                <img src={`/design/process-step-${index() + 1}.svg`} alt="" />
+                <div>
+                  <span class="process-number" aria-hidden="true">0{index() + 1}</span>
+                  <h3>{title}</h3><p>{description}</p>
+                </div>
+              </li>
+            }</For>
+          </ol>
+        </EditorialRow>
+      </Show>
+    </div>
   </main>;
 }
 
@@ -188,7 +226,7 @@ export function Contact(props: { page: Pages["contact"] }) {
       </dl>
     </div>
     <div class="contact-map">
-      <Show when={props.page.mapUrl} fallback={<span>{props.page.address}</span>}><a href={props.page.mapUrl}>Open map</a></Show>
+      <Show when={props.page.mapUrl} fallback={<span>Map</span>}><a href={props.page.mapUrl}>Open map</a></Show>
     </div>
   </main>;
 }

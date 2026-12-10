@@ -80,7 +80,8 @@ export function cms() {
     const authorized = Boolean(password && sessions.get(token)?.password === password);
 
     if (pathname === "/api/content" && method === "GET") {
-      return json(response, 200, JSON.parse(db.prepare("SELECT body FROM content WHERE id = 1").get().body));
+      const saved = db.prepare("SELECT body FROM content WHERE id = 1").get();
+      return json(response, 200, contentSchema.parse(JSON.parse(saved.body)));
     }
     if (pathname === "/api/session" && method === "GET") {
       return json(response, 200, { authorized, configured: Boolean(password) });
