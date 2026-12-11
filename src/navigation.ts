@@ -29,14 +29,16 @@ function setLocation() {
   }
 
   const root = document.documentElement;
-  root.classList.toggle("move-home-menu", path() === "/" || next === "/");
+  const fromHome = path() === "/";
+  root.classList.toggle("move-home-menu", fromHome || next === "/");
+  root.classList.toggle("leaving-home", fromHome && next !== "/admin");
   const transition = document.startViewTransition(updatePage);
   pageTransition = transition;
   // Rapid clicks can skip a snapshot before it is ready. The route still updates.
   void transition.ready.catch(() => {});
   void transition.finished.finally(() => {
     if (pageTransition !== transition) return;
-    root.classList.remove("move-home-menu");
+    root.classList.remove("move-home-menu", "leaving-home");
     pageTransition = undefined;
   });
 }

@@ -36,7 +36,7 @@ export function Opening(props: { ready: boolean; onComplete: () => void }) {
     }
 
     const paths = strokes.map(stroke => ({ ...stroke, line: new Path2D(stroke.path) }));
-    context.strokeStyle = context.fillStyle = "#f5f5f5";
+    context.strokeStyle = context.fillStyle = "#151515";
     context.lineWidth = 17;
     context.lineJoin = "round";
     const began = performance.now();
