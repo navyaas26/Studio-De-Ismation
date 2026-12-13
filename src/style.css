@@ -11,7 +11,9 @@
   --graphite: #54514c;
   --line: #2b29234f;
   --nav-height: 84px;
-  --canvas-width: 720px;
+  --canvas-width: 940px;
+  --canvas-background: linear-gradient(rgb(255 255 255 / 82%), rgb(255 255 255 / 82%)),
+    var(--paper) url("/design/canvas-tile.webp") center top / var(--canvas-width) auto repeat scroll;
 }
 
 @theme inline {
@@ -35,10 +37,7 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 280px; min-height: 100dvh; }
-body, .paper {
-  background: linear-gradient(rgb(255 255 255 / 82%), rgb(255 255 255 / 82%)),
-    var(--paper) url("/design/canvas.jpg") center top / var(--canvas-width) auto repeat scroll;
-}
+body, .paper { background: var(--canvas-background); }
 button:not(:disabled) { cursor: pointer; }
 button:disabled { cursor: default; opacity: .42; }
 :focus-visible { outline: 2px solid #696051; outline-offset: 4px; }
@@ -293,7 +292,7 @@ p { white-space: pre-line; }
 .error { color: #8c342b; }
 
 @media (max-width: 700px) {
-  :root { --nav-height: 80px; --canvas-width: max(100vw, 56dvh); }
+  :root { --nav-height: 80px; --canvas-width: max(130vw, 73dvh); }
   .site-nav, .site-nav.home-nav {
     display: grid; grid-template-columns: 1fr auto 1fr; min-height: 48px; gap: 12px;
     inset: auto clamp(14px, 7.95vw, 31px) max(34px, env(safe-area-inset-bottom)); padding: 6px 20px;
