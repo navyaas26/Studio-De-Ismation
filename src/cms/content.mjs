@@ -51,7 +51,7 @@ export const pageFields = {
 const text = z.string().trim().min(1).max(5000);
 const optionalText = z.string().trim().max(5000);
 const optionalUrl = z.union([z.literal(""), z.url({ protocol: /^https?$/ })]);
-const image = z.string().regex(/^\/(design\/project-[1-8](?:\.png|-[2-4]\.webp)|media\/[a-f0-9-]{36})$/);
+const image = z.string().regex(/^\/(design\/project-[1-8](?:\.png|-[2-4]\.webp)|design\/project-3-portrait-(?:stair|window-seat)\.webp|media\/[a-f0-9-]{36})$/);
 
 function pageFieldSchema(key, format) {
   if (format === "image") return z.union([z.literal(""), image]).default(addedFieldDefaults[key]);
@@ -104,9 +104,7 @@ const examplePhotoDescriptions = [
   ],
   [
     "Double-height living room with oak details and tall garden windows",
-    "Linen sofas and timber chairs beneath an open mezzanine",
-    "Timber stair and mezzanine overlooking the double-height room",
-    "Linen window seat beside a slatted timber screen"
+    "Linen sofas and timber chairs beneath an open mezzanine"
   ],
   [
     "Low-roofed timber retreat set among dense hillside planting",
@@ -177,13 +175,20 @@ export const seed = {
     const imageBase = `/design/project-${index + 1}`;
     const cover = `${imageBase}.png`;
     const photos = examplePhotoDescriptions[index];
+    const gallery = photos.map((alt, photoIndex) => ({
+      src: photoIndex === 0 ? cover : `${imageBase}-${photoIndex + 1}.webp`,
+      alt
+    }));
+    if (name === "A Quiet Interior") {
+      gallery.splice(1, 0,
+        { src: `${imageBase}-portrait-stair.webp`, alt: "Portrait view of timber stairs and a dark railing beside tall windows" },
+        { src: `${imageBase}-portrait-window-seat.webp`, alt: "Portrait view of a linen window seat with an open book and a slatted oak screen" }
+      );
+    }
     return {
       slug: name.toLowerCase().replaceAll(" ", "-"), name, discipline, sector, description, location, area,
       completion: "2025", cover, coverAlt: photos[0],
-      gallery: photos.map((alt, photoIndex) => ({
-        src: photoIndex === 0 ? cover : `${imageBase}-${photoIndex + 1}.webp`,
-        alt
-      }))
+      gallery
     };
   })
 };
